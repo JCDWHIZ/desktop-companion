@@ -1,0 +1,22 @@
+Desktop Companion is free software under the GNU General Public License,
+version 3 (LICENSE.txt). It is distributed with these components:
+
+Qt 6 (Core, Gui, Network, Qml, Quick, Widgets and what they need)
+  Copyright (C) The Qt Company Ltd. and other contributors.
+  Used under the GNU Lesser General Public License, version 3
+  (LGPL-3.0.txt, which builds on LICENSE.txt). Qt is unmodified and is loaded
+  from separate DLL files, which you may replace with your own build.
+  Source code: https://download.qt.io/archive/qt/
+  Third-party code inside Qt: https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+whisper.cpp (speech recognition, in the "whisper" folder)
+  Copyright (c) 2023-2026 The ggml authors. MIT licence, see
+  whisper/LICENSE.txt. Source code: https://github.com/ggml-org/whisper.cpp
+  The Whisper model it uses is by OpenAI (MIT licence) and is downloaded only
+  if you ask for it in the assistant settings.
+
+Microsoft Visual C++ runtime
+  Copyright (C) Microsoft Corporation. Redistributed under the terms of the
+  Microsoft Visual Studio licence.
+
+The version of Qt is shown under "About and privacy" in the companion's menu.

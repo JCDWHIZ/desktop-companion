@@ -1,0 +1,29 @@
+#include <windows.h>
+
+IDI_ICON1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/packaging/companion.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "JCDWHIZ"
+            VALUE "FileDescription", "Desktop Companion"
+            VALUE "FileVersion", "@PROJECT_VERSION@"
+            VALUE "InternalName", "DesktopCompanion"
+            VALUE "LegalCopyright", "Copyright (C) 2026 JCDWHIZ. Licensed under GPL-3.0."
+            VALUE "OriginalFilename", "DesktopCompanion.exe"
+            VALUE "ProductName", "Desktop Companion"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

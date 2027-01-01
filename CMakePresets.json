@@ -1,0 +1,100 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-debug",
+      "displayName": "Windows Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_STANDARD": "20",
+        "DESKTOP_COMPANION_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-release",
+      "displayName": "Windows Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_STANDARD": "20",
+        "DESKTOP_COMPANION_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-package",
+      "displayName": "Windows Release for the installer",
+      "inherits": "windows-release",
+      "binaryDir": "${sourceDir}/build/package"
+    },
+    {
+      "name": "msys2-ucrt64-3d",
+      "displayName": "MSYS2 UCRT64 (GCC)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/msys2-ucrt64-3d",
+      "environment": {
+        "PATH": "C:/msys64/ucrt64/bin;$penv{PATH}",
+        "QML2_IMPORT_PATH": "C:/msys64/ucrt64/share/qt6/qml",
+        "QT_PLUGIN_PATH": "C:/msys64/ucrt64/share/qt6/plugins"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_STANDARD": "20",
+        "CMAKE_CXX_COMPILER": "C:/msys64/ucrt64/bin/g++.exe",
+        "CMAKE_PREFIX_PATH": "C:/msys64/ucrt64",
+        "DESKTOP_COMPANION_BUILD_TESTS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug"
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release"
+    },
+    {
+      "name": "windows-package",
+      "configurePreset": "windows-package"
+    },
+    {
+      "name": "msys2-ucrt64-3d",
+      "configurePreset": "msys2-ucrt64-3d"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-package",
+      "configurePreset": "windows-package",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "msys2-ucrt64-3d",
+      "configurePreset": "msys2-ucrt64-3d",
+      "environment": {
+        "PATH": "C:/msys64/ucrt64/bin;$penv{PATH}"
+      },
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

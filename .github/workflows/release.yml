@@ -1,0 +1,38 @@
+# Pushing a tag such as v1.2.3 builds the installer and puts it in a draft
+# release. Nobody else sees the draft until you press "Publish release".
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.2
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Install Inno Setup if the server lacks it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+      - name: Build, test and package
+        shell: pwsh
+        run: ./scripts/package.ps1 -QtRoot $env:QT_ROOT_DIR -Tag $env:GITHUB_REF_NAME
+      - name: Create the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem build/dist -File | ForEach-Object FullName
+          gh release create $env:GITHUB_REF_NAME @files --draft --verify-tag --generate-notes --title "Desktop Companion $env:GITHUB_REF_NAME"
