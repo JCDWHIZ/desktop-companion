@@ -9,7 +9,7 @@
 class AssistantController;
 class QCheckBox;
 class QComboBox;
-class QGroupBox;
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -27,6 +27,7 @@ private:
     void applyChanges();
     void saveKey();
     void populateModels(AssistantSettings::Provider provider);
+    void requestModels();
     [[nodiscard]] AssistantSettings::Provider selectedProvider() const;
 
     AssistantController* controller_;
@@ -34,18 +35,22 @@ private:
     std::optional<AssistantSettings::Provider> shownProvider_;
     QComboBox* provider_;
     QLabel* explanation_;
-    QGroupBox* cloud_;
+    QFrame* cloud_;
+    QLabel* cloudTitle_;
     QLabel* cloudAddressLabel_;
     QLineEdit* cloudAddress_;
     QLineEdit* key_;
     QPushButton* removeKey_;
     QLabel* keyHelp_;
     QComboBox* model_;
+    QPushButton* refreshModels_;
     QLabel* modelHint_;
-    QGroupBox* local_;
+    QFrame* local_;
     QLineEdit* address_;
     QLineEdit* localModel_;
-    QGroupBox* options_;
+    QPushButton* refreshLocalModels_;
+    QLabel* localHint_;
+    QFrame* options_;
     QCheckBox* mayAct_;
     QCheckBox* shortcut_;
     QCheckBox* readAloud_;

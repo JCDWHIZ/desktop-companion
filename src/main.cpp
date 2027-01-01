@@ -10,6 +10,7 @@
 
 #include "app/AssistantController.h"
 #include "app/CompanionController.h"
+#include "app/Theme.h"
 #include "app/TrayController.h"
 #include "app/WelcomeDialog.h"
 #include "core/SessionRecovery.h"
@@ -23,6 +24,7 @@ int main(int argc, char* argv[])
     QApplication::setApplicationVersion(QStringLiteral(DESKTOP_COMPANION_VERSION));
 
     QApplication application(argc, argv);
+    Theme::install(application);
     // Closing the settings window must not end the companion.
     QApplication::setQuitOnLastWindowClosed(false);
     QQuickWindow::setDefaultAlphaBuffer(true);

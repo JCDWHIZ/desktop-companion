@@ -11,6 +11,11 @@
 #include <QDesktopServices>
 #include <QGuiApplication>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QProcess>
 #include <QScreen>
 
@@ -272,4 +277,103 @@ void AssistantController::openSettings()
     dialog_->show();
     dialog_->raise();
     dialog_->activateWindow();
+}
+
+void AssistantController::fetchModels(AssistantSettings::Provider provider, const QUrl& address)
+{
+    if (modelReply_) {
+        auto* previous = modelReply_.data();
+        modelReply_.clear();
+        previous->disconnect(this);
+        previous->abort();
+        previous->deleteLater();
+    }
+    if (provider == Provider::Off) return;
+
+    QUrl url;
+    QString key;
+    if (AssistantSettings::isCloud(provider)) key = SecretStore::read(AssistantSettings::secretName(provider));
+
+    switch (provider) {
+    case Provider::OpenAI: url = QUrl(u"https://api.openai.com/v1/models"_s); break;
+    case Provider::Gemini: url = QUrl(u"https://generativelanguage.googleapis.com/v1beta/openai/models"_s); break;
+    case Provider::Nvidia: url = QUrl(u"https://integrate.api.nvidia.com/v1/models"_s); break;
+    case Provider::DeepSeek: url = QUrl(u"https://api.deepseek.com/v1/models"_s); break;
+    case Provider::Claude: url = QUrl(u"https://api.anthropic.com/v1/models"_s); break;
+    case Provider::Custom:
+        if (!assistant::OpenAiProvider::isAcceptable(address)) {
+            emit modelsFetched(provider, {}, tr("Enter an https:// base URL first."));
+            return;
+        }
+        url = address;
+        {
+            auto path = url.path();
+            while (path.endsWith(u'/')) path.chop(1);
+            if (!path.endsWith("/models"_L1)) path += "/models"_L1;
+            url.setPath(path);
+        }
+        break;
+    case Provider::Local:
+        if (!assistant::LocalProvider::isAcceptable(address)) {
+            emit modelsFetched(provider, {}, tr("Enter a localhost address first."));
+            return;
+        }
+        url = address;
+        {
+            auto path = url.path();
+            while (path.endsWith(u'/')) path.chop(1);
+            if (!path.endsWith("/v1"_L1)) path += "/v1"_L1;
+            url.setPath(path + "/models"_L1);
+        }
+        break;
+    case Provider::Off:
+        return;
+    }
+
+    // NVIDIA's public catalog works without a key; other cloud providers require one.
+    if (AssistantSettings::isCloud(provider) && provider != Provider::Nvidia && key.isEmpty()) {
+        emit modelsFetched(provider, {}, tr("Save an API key first to load models from this provider."));
+        return;
+    }
+
+    QNetworkRequest request(url);
+    request.setTransferTimeout(15'000);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    if (provider == Provider::Claude) {
+        request.setRawHeader("x-api-key", key.toUtf8());
+        request.setRawHeader("anthropic-version", "2026-10-21");
+    } else if (!key.isEmpty()) {
+        request.setRawHeader("Authorization", "Bearer " + key.toUtf8());
+    }
+
+    modelReply_ = modelNetwork_.get(request);
+    connect(modelReply_, &QNetworkReply::finished, this, [this, provider, reply = modelReply_.data()] {
+        if (modelReply_ == reply) modelReply_.clear();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto body = reply->readAll();
+        const auto errorString = reply->errorString();
+        reply->deleteLater();
+
+        if (status != 200) {
+            emit modelsFetched(provider, {},
+                status == 0 ? tr("Could not connect: %1").arg(errorString)
+                            : tr("Could not load models (HTTP %1).").arg(status));
+            return;
+        }
+        const auto doc = QJsonDocument::fromJson(body).object();
+        QStringList models;
+        for (const auto& entry : doc.value("data"_L1).toArray()) {
+            auto id = entry.toObject().value("id"_L1).toString().trimmed();
+            if (id.startsWith("models/"_L1)) id.remove(0, 7);
+            if (!id.isEmpty() && !models.contains(id)) models << id;
+        }
+        models.sort(Qt::CaseInsensitive);
+        if (models.isEmpty()) {
+            emit modelsFetched(provider, {}, tr("No models were returned by this endpoint."));
+            return;
+        }
+        emit modelsFetched(provider, models, {});
+    });
 }

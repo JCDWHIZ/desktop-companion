@@ -6,11 +6,15 @@
 #include "platform/GlobalShortcut.h"
 #include "platform/Speaker.h"
 
+#include <QNetworkAccessManager>
+#include <QPointer>
+
 #include <memory>
 
 class AssistantSettingsDialog;
 class ChatWindow;
 class CompanionController;
+class QNetworkReply;
 
 // Connects the optional assistant with the robot, the chat window and Windows.
 // While it is switched off nothing here runs, listens or connects.
@@ -37,8 +41,12 @@ public:
     void openChat();
     void openSettings();
 
+    // Fetches available model IDs on demand from the provider's /models endpoint.
+    void fetchModels(AssistantSettings::Provider provider, const QUrl& address);
+
 signals:
     void settingsChanged();
+    void modelsFetched(AssistantSettings::Provider provider, const QStringList& models, const QString& error);
     // For the local log. Never contains what was said.
     void toolHandled(const QString& tool, const QString& outcome);
     void questionAsked(const QString& provider);
@@ -59,4 +67,6 @@ private:
     bool shortcutTaken_{false};
     std::unique_ptr<ChatWindow> chat_;
     std::unique_ptr<AssistantSettingsDialog> dialog_;
+    QNetworkAccessManager modelNetwork_;
+    QPointer<QNetworkReply> modelReply_;
 };

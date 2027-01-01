@@ -2,13 +2,13 @@
 
 #include "app/AssistantController.h"
 #include "app/CompanionController.h"
+#include "app/Theme.h"
 #include "platform/AutoStart.h"
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDialogButtonBox>
 #include <QFormLayout>
-#include <QGroupBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -19,7 +19,7 @@ QLabel* note(const QString& text)
 {
     auto* label = new QLabel(text);
     label->setWordWrap(true);
-    label->setStyleSheet(QStringLiteral("color: palette(dark);"));
+    Theme::setRole(label, "muted");
     return label;
 }
 } // namespace
@@ -28,10 +28,18 @@ SettingsDialog::SettingsDialog(CompanionController* controller, AssistantControl
     : QDialog(parent), controller_(controller), assistant_(assistant)
 {
     setWindowTitle(tr("Desktop Companion settings"));
-    auto* page = new QVBoxLayout(this);
+    Theme::styleWindow(this);
 
-    auto* companion = new QGroupBox(tr("Companion"));
-    auto* form = new QFormLayout(companion);
+    auto* page = new QVBoxLayout(this);
+    page->setContentsMargins(16, 16, 16, 14);
+    page->setSpacing(12);
+
+    page->addWidget(Theme::makeHeader(tr("Desktop Companion"), tr("Behaviour, reactions, and privacy controls")));
+
+    QVBoxLayout* companionLayout = nullptr;
+    page->addWidget(Theme::makeCard(tr("Companion"), &companionLayout));
+    auto* form = new QFormLayout;
+    form->setSpacing(10);
     size_ = new QComboBox;
     size_->addItems({tr("Tiny"), tr("Small"), tr("Medium"), tr("Large")});
     form->addRow(tr("Si&ze"), size_);
@@ -39,56 +47,62 @@ SettingsDialog::SettingsDialog(CompanionController* controller, AssistantControl
     for (const int minutes : {5, 10, 20, 30, 60}) sleepAfter_->addItem(tr("%1 minutes away").arg(minutes), minutes);
     sleepAfter_->addItem(tr("Never"), 0);
     form->addRow(tr("Goes to &bed after"), sleepAfter_);
+    companionLayout->addLayout(form);
     quiet_ = new QCheckBox(tr("&Quiet mode: just stand there. Only a low battery still shows"));
-    form->addRow(quiet_);
+    companionLayout->addWidget(quiet_);
     autoStart_ = new QCheckBox(tr("&Start him when I sign in to Windows"));
-    form->addRow(autoStart_);
+    companionLayout->addWidget(autoStart_);
     if (!AutoStart::isAvailable()) {
         autoStart_->setEnabled(false);
-        form->addRow(note(tr("Only the installed version can start with Windows.")));
+        companionLayout->addWidget(note(tr("Only the installed version can start with Windows.")));
     }
-    page->addWidget(companion);
 
-    auto* reactions = new QGroupBox(tr("Reacts to"));
-    auto* list = new QVBoxLayout(reactions);
+    QVBoxLayout* reactionsLayout = nullptr;
+    page->addWidget(Theme::makeCard(tr("Reacts to"), &reactionsLayout));
     typing_ = new QCheckBox(tr("&Typing: gets out his own laptop, looks over and cheers you on"));
-    list->addWidget(typing_);
-    list->addWidget(note(tr("Guessed from the time of the last input. He sees where you write, never what.")));
+    reactionsLayout->addWidget(typing_);
+    reactionsLayout->addWidget(note(tr("Guessed from the time of the last input. He sees where you write, never what.")));
     notifications_ = new QCheckBox(tr("&Notifications: looks at them and hops out of their way"));
-    list->addWidget(notifications_);
-    list->addWidget(note(tr("Only notices where a banner is showing, never what it says.")));
+    reactionsLayout->addWidget(notifications_);
+    reactionsLayout->addWidget(note(tr("Only notices where a banner is showing, never what it says.")));
     power_ = new QCheckBox(tr("&Battery: charger connected and battery low"));
-    list->addWidget(power_);
-    page->addWidget(reactions);
+    reactionsLayout->addWidget(power_);
 
-    auto* privacy = new QGroupBox(tr("Privacy"));
-    auto* privacyList = new QVBoxLayout(privacy);
+    QVBoxLayout* privacyLayout = nullptr;
+    page->addWidget(Theme::makeCard(tr("Privacy"), &privacyLayout));
     privacyLevel_ = new QLabel;
     privacyLevel_->setWordWrap(true);
-    privacyList->addWidget(privacyLevel_);
+    Theme::setRole(privacyLevel_, "ok");
+    privacyLayout->addWidget(privacyLevel_);
     appAwareness_ = new QCheckBox(tr("Notice what &kind of app is in front"));
-    privacyList->addWidget(appAwareness_);
-    privacyList->addWidget(note(tr("Uses the program's file name to tell work, video and calls apart. "
-                                   "The name is neither stored nor sent. Password managers and banking apps are always ignored.")));
-    privacyList->addWidget(new QLabel(tr("Also ignore these programs, one per line:")));
+    privacyLayout->addWidget(appAwareness_);
+    privacyLayout->addWidget(note(tr("Uses the program's file name to tell work, video and calls apart. "
+                                     "The name is neither stored nor sent. Password managers and banking apps are always ignored.")));
+    privacyLayout->addWidget(note(tr("Also ignore these programs, one per line:")));
     deniedApps_ = new QPlainTextEdit;
     deniedApps_->setPlaceholderText(QStringLiteral("example.exe"));
-    deniedApps_->setMaximumHeight(70);
-    privacyList->addWidget(deniedApps_);
-    page->addWidget(privacy);
+    deniedApps_->setMaximumHeight(68);
+    privacyLayout->addWidget(deniedApps_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    auto* assistantButton = buttons->addButton(tr("&Assistant..."), QDialogButtonBox::ActionRole);
+    auto* footer = new QHBoxLayout;
+    footer->setSpacing(8);
+    auto* assistantButton = new QPushButton(tr("&Assistant..."));
+    Theme::setAccent(assistantButton, "primary");
+    footer->addWidget(assistantButton);
+    footer->addStretch();
+    auto* closeButton = new QPushButton(tr("Close"));
+    Theme::setAccent(closeButton, "ghost");
+    footer->addWidget(closeButton);
+    page->addLayout(footer);
+
     connect(assistantButton, &QPushButton::clicked, assistant_, &AssistantController::openSettings);
     connect(assistant_, &AssistantController::settingsChanged, this, [this] { showPreferences(); });
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    page->addWidget(buttons);
+    connect(closeButton, &QPushButton::clicked, this, &QDialog::reject);
 
     showPreferences();
-    // Wrapped text makes the height depend on the width.
-    setFixedWidth(410);
-    setMinimumHeight(page->totalHeightForWidth(410));
-    resize(410, minimumHeight());
+    setMinimumWidth(460);
+    resize(470, sizeHint().height());
+
     for (auto* box : {size_, sleepAfter_})
         connect(box, &QComboBox::currentIndexChanged, this, [this] { applyChanges(); });
     for (auto* box : {quiet_, typing_, notifications_, power_, appAwareness_})

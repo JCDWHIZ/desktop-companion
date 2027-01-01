@@ -1,5 +1,7 @@
 #include "app/ChatWindow.h"
 
+#include "app/Theme.h"
+
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -12,6 +14,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStringDecoder>
+#include <QTextBlockFormat>
 #include <QTextEdit>
 #include <QVBoxLayout>
 
@@ -21,39 +24,60 @@ ChatWindow::ChatWindow(QWidget* parent) : QWidget(parent, Qt::Window | Qt::Windo
 {
     setWindowTitle(tr("Talk to your companion"));
     setAttribute(Qt::WA_QuitOnClose, false);
-    auto* page = new QVBoxLayout(this);
+    Theme::styleWindow(this);
 
+    auto* page = new QVBoxLayout(this);
+    page->setContentsMargins(14, 14, 14, 14);
+    page->setSpacing(10);
+
+    // Header bar with visor emblem, live provider pill, and subtle toolbar actions.
     auto* top = new QHBoxLayout;
+    top->setSpacing(8);
+    auto* fresh = new QPushButton(tr("&New"));
+    fresh->setToolTip(tr("Forget this conversation and start a new one"));
+    Theme::setAccent(fresh, "ghost");
+    connect(fresh, &QPushButton::clicked, this, &ChatWindow::startOverRequested);
+    auto* settings = new QPushButton(tr("S&ettings"));
+    Theme::setAccent(settings, "ghost");
+    connect(settings, &QPushButton::clicked, this, &ChatWindow::settingsRequested);
+    auto* actions = new QWidget;
+    auto* actionsRow = new QHBoxLayout(actions);
+    actionsRow->setContentsMargins(0, 0, 0, 0);
+    actionsRow->setSpacing(2);
+    actionsRow->addWidget(fresh);
+    actionsRow->addWidget(settings);
+    page->addWidget(Theme::makeHeader(tr("Companion"), {}, actions));
+
     destination_ = new QLabel;
     destination_->setWordWrap(true);
     destination_->setTextFormat(Qt::PlainText);
-    top->addWidget(destination_, 1);
-    auto* fresh = new QPushButton(tr("&New"));
-    fresh->setToolTip(tr("Forget this conversation and start a new one"));
-    connect(fresh, &QPushButton::clicked, this, &ChatWindow::startOverRequested);
-    top->addWidget(fresh);
-    auto* settings = new QPushButton(tr("S&ettings"));
-    connect(settings, &QPushButton::clicked, this, &ChatWindow::settingsRequested);
-    top->addWidget(settings);
+    Theme::setRole(destination_, "pill");
+    top->addWidget(destination_, 0, Qt::AlignLeft);
+    top->addStretch();
     page->addLayout(top);
 
     transcript_ = new QTextEdit;
+    transcript_->setObjectName(u"chatTranscript"_s);
     transcript_->setReadOnly(true);
     transcript_->setPlaceholderText(tr("Ask him something. He sees only what you write, say or share here."));
+    transcript_->document()->setDocumentMargin(12);
     page->addWidget(transcript_, 1);
 
     permission_ = new QFrame;
-    permission_->setFrameShape(QFrame::StyledPanel);
+    permission_->setProperty("card", u"banner"_s);
     auto* permissionPage = new QVBoxLayout(permission_);
+    permissionPage->setContentsMargins(12, 10, 12, 10);
+    permissionPage->setSpacing(8);
     permissionText_ = new QLabel;
     permissionText_->setTextFormat(Qt::PlainText);
     permissionText_->setWordWrap(true);
     permissionPage->addWidget(permissionText_);
     auto* choices = new QHBoxLayout;
     choices->addStretch();
-    const auto choice = [this, choices](const QString& text, bool allowed) {
+    const auto choice = [this, choices](const QString& text, bool allowed, const char* accent) {
         auto* button = new QPushButton(text);
         button->setAutoDefault(false);
+        Theme::setAccent(button, accent);
         connect(button, &QPushButton::clicked, this, [this, allowed] {
             permission_->hide();
             input_->setFocus();
@@ -61,39 +85,54 @@ ChatWindow::ChatWindow(QWidget* parent) : QWidget(parent, Qt::Window | Qt::Windo
         });
         choices->addWidget(button);
     };
-    choice(tr("&Yes, once"), true);
-    choice(tr("N&o"), false);
+    choice(tr("N&o"), false, "ghost");
+    choice(tr("&Yes, once"), true, "primary");
     permissionPage->addLayout(choices);
     permission_->hide();
     page->addWidget(permission_);
 
     files_ = new QFrame;
+    files_->setProperty("card", u"pill"_s);
     auto* filesRow = new QHBoxLayout(files_);
-    filesRow->setContentsMargins(0, 0, 0, 0);
+    filesRow->setContentsMargins(10, 6, 6, 6);
     filesText_ = new QLabel;
     filesText_->setTextFormat(Qt::PlainText);
     filesText_->setWordWrap(true);
+    Theme::setRole(filesText_, "muted");
     filesRow->addWidget(filesText_, 1);
     auto* unshare = new QPushButton(tr("&Remove"));
+    Theme::setAccent(unshare, "ghost");
     connect(unshare, &QPushButton::clicked, this, [this] { shared_.clear(); showFiles(); });
     filesRow->addWidget(unshare);
     files_->hide();
     page->addWidget(files_);
 
+    // Unified composer card holding the input field and its action bar.
+    auto* composer = new QFrame;
+    composer->setProperty("card", u"composer"_s);
+    auto* composerLayout = new QVBoxLayout(composer);
+    composerLayout->setContentsMargins(6, 4, 8, 8);
+    composerLayout->setSpacing(4);
+
     input_ = new QPlainTextEdit;
-    input_->setPlaceholderText(tr("Enter sends, Shift+Enter starts a new line"));
+    input_->setObjectName(u"composerInput"_s);
+    input_->setPlaceholderText(tr("Message your companion...  (Enter sends, Shift+Enter newline)"));
     input_->setTabChangesFocus(true);
-    input_->setFixedHeight(64);
+    input_->setFixedHeight(68);
     input_->installEventFilter(this);
     connect(input_, &QPlainTextEdit::textChanged, this, &ChatWindow::refresh);
-    page->addWidget(input_);
+    composerLayout->addWidget(input_);
 
     auto* row = new QHBoxLayout;
+    row->setContentsMargins(4, 0, 0, 0);
+    row->setSpacing(4);
     share_ = new QPushButton(tr("Share &file..."));
     share_->setToolTip(tr("Pick a text file to send along with your next message"));
+    Theme::setAccent(share_, "ghost");
     connect(share_, &QPushButton::clicked, this, &ChatWindow::shareFile);
     row->addWidget(share_);
     talk_ = new QPushButton;
+    Theme::setAccent(talk_, "ghost");
     connect(talk_, &QPushButton::clicked, this, &ChatWindow::talkToggled);
     row->addWidget(talk_);
     row->addStretch();
@@ -103,15 +142,17 @@ ChatWindow::ChatWindow(QWidget* parent) : QWidget(parent, Qt::Window | Qt::Windo
         else send();
     });
     row->addWidget(send_);
-    page->addLayout(row);
+    composerLayout->addLayout(row);
+    page->addWidget(composer);
 
-    resize(400, 460);
+    setMinimumSize(360, 400);
+    resize(430, 520);
     refresh();
 }
 
 void ChatWindow::setDestination(const QString& destination)
 {
-    destination_->setText(tr("Answers from: %1").arg(destination));
+    destination_->setText(destination);
 }
 
 void ChatWindow::setBusy(bool busy)
@@ -128,8 +169,9 @@ void ChatWindow::setRecognizing(bool recognizing) { recognizing_ = recognizing; 
 void ChatWindow::refresh()
 {
     send_->setText(busy_ ? tr("S&top") : tr("&Send"));
+    Theme::setAccent(send_, busy_ ? "danger" : "primary");
     send_->setEnabled(busy_ || (!listening_ && !input_->toPlainText().trimmed().isEmpty()));
-    talk_->setText(listening_ ? tr("Listening - click when &done") : recognizing_ ? tr("One moment...") : tr("S&peak"));
+    talk_->setText(listening_ ? tr("Listening - &done") : recognizing_ ? tr("Thinking...") : tr("S&peak"));
     talk_->setEnabled(listening_ || (!busy_ && !recognizing_));
     share_->setEnabled(!busy_);
 }
@@ -150,11 +192,24 @@ void ChatWindow::send()
     if (text.isEmpty() || busy_ || listening_) return;
     lastQuestion_ = text;
     lastShared_ = shared_;
+
+    QTextCharFormat speaker;
+    speaker.setForeground(QColor(u"#6EEAF3"_s));
+    speaker.setFontPointSize(9);
+    speaker.setFontWeight(QFont::DemiBold);
+
     QTextCharFormat mine;
-    mine.setFontWeight(QFont::DemiBold);
+    mine.setForeground(QColor(u"#F0F5FC"_s));
+
     if (!transcript_->document()->isEmpty()) append(u"\n\n"_s, {});
+    append(tr("You\n"), speaker);
     append(text, mine);
-    for (const auto& file : shared_) append(u"\n"_s + tr("(shared: %1)").arg(file.name), mine);
+    for (const auto& file : shared_) {
+        QTextCharFormat tag;
+        tag.setForeground(QColor(u"#7FA0B8"_s));
+        tag.setFontItalic(true);
+        append(u"\n"_s + tr("(shared: %1)").arg(file.name), tag);
+    }
     transcript_->verticalScrollBar()->setValue(transcript_->verticalScrollBar()->maximum());
     const auto files = shared_;
     shared_.clear();
@@ -166,9 +221,18 @@ void ChatWindow::send()
 
 void ChatWindow::addAnswerText(const QString& text)
 {
-    if (!answering_) append(u"\n"_s, {});
+    if (!answering_) {
+        QTextCharFormat speaker;
+        speaker.setForeground(QColor(u"#8E9BB7"_s));
+        speaker.setFontPointSize(9);
+        speaker.setFontWeight(QFont::DemiBold);
+        append(u"\n\n"_s, {});
+        append(tr("Companion\n"), speaker);
+    }
     answering_ = true;
-    append(text, {});
+    QTextCharFormat body;
+    body.setForeground(QColor(u"#DCE4F2"_s));
+    append(text, body);
 }
 
 void ChatWindow::endAnswer() { answering_ = false; }
@@ -177,7 +241,8 @@ void ChatWindow::addNote(const QString& note)
 {
     QTextCharFormat format;
     format.setFontItalic(true);
-    if (!transcript_->document()->isEmpty()) append(u"\n"_s, {});
+    format.setForeground(QColor(u"#8C9AB8"_s));
+    if (!transcript_->document()->isEmpty()) append(u"\n\n"_s, {});
     append(note, format);
     answering_ = false;
 }
@@ -254,7 +319,7 @@ void ChatWindow::showFiles()
 {
     QStringList names;
     for (const auto& file : shared_) names << file.name;
-    filesText_->setText(tr("Goes with your next message: %1").arg(names.join(u", "_s)));
+    filesText_->setText(tr("Attached: %1").arg(names.join(u", "_s)));
     files_->setVisible(!shared_.isEmpty());
 }
 

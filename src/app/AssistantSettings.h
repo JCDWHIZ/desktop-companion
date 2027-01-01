@@ -10,10 +10,10 @@ struct AssistantSettings {
 
     Provider provider{Provider::Off};
     QString claudeModel{QStringLiteral("claude-opus-5-6")};
-    QString openaiModel{QStringLiteral("gpt-4.1-mini")};
-    QString geminiModel{QStringLiteral("gemini-2.5-flash")};
-    QString nvidiaModel{QStringLiteral("nvidia/llama-3.3-nemotron-super-49b-v1")};
-    QString deepseekModel{QStringLiteral("deepseek-chat")};
+    QString openaiModel{QStringLiteral("gpt-6-luna")};
+    QString geminiModel{QStringLiteral("gemini-3.6-flash")};
+    QString nvidiaModel{QStringLiteral("nvidia/nemotron-3.5-bolt-e4b")};
+    QString deepseekModel{QStringLiteral("deepseek-flash")};
     QUrl customAddress{QStringLiteral("https://openrouter.ai/api/v1")};
     QString customModel;
     QUrl localAddress{QStringLiteral("http://localhost:11434")};

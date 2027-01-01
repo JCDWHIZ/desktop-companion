@@ -64,28 +64,30 @@ The optional assistant is **off by default**. To turn it on:
    Credential Manager — never in project files, logs, or plain-text settings).
    Press Tab or click outside the field (or click **Talk to him** / **Close**) to
    save it.
-4. Pick a preset in **Model**, or type any model ID supported by that provider.
+4. Pick a preset in **Model**, type any model ID supported by that provider, or
+   click **Refresh** to fetch the live list of available models from your
+   provider (or local Ollama / LM Studio server).
 5. Click **Talk to him** (or double-click him / press `Ctrl+Alt+Space`).
 
 ### Supported providers & where to get API keys
 
 | Provider | Where to get an API key | Example model IDs | Notes |
 | --- | --- | --- | --- |
-| **OpenAI (ChatGPT)** | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-4.1-mini`, `gpt-4.1`, `gpt-4o`, `gpt-4o-mini`, `o4-mini` | Billed by API use; separate from a ChatGPT subscription. |
-| **Google Gemini** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash` | Offers a free tier with rate limits; paid tiers bill by use. |
-| **NVIDIA NIM (Nemotron & more)** | [build.nvidia.com](https://build.nvidia.com/) (open any model, click **Get API Key**) | `nvidia/llama-3.3-nemotron-super-49b-v1`, `nvidia/llama-3.1-nemotron-70b-instruct`, `nvidia/nemotron-mini-4b-instruct`, `meta/llama-3.3-70b-instruct`, `deepseek-ai/deepseek-r1` | Gives access to Nemotron, Llama, DeepSeek, and other hosted models. |
-| **DeepSeek** | [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys) | `deepseek-chat`, `deepseek-reasoner` | Billed from your DeepSeek API balance. |
-| **Claude (Anthropic)** | [platform.claude.com](https://platform.claude.com/) | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | Billed by API use; separate from a claude.ai subscription. |
-| **Other OpenAI-compatible (HTTPS)** | Your provider's dashboard (e.g. OpenRouter, Groq, xAI, Mistral, Together AI) | e.g. `openai/gpt-4o-mini` or `llama-3.3-70b-versatile` | Enter the HTTPS **Base URL** (e.g. `https://openrouter.ai/api/v1`, `https://api.groq.com/openai/v1`, `https://api.x.ai/v1`). HTTPS is required. |
-| **Local model (no key needed)** | [Ollama](https://ollama.com/) or LM Studio on this computer | Whatever `ollama list` shows | Free and offline; address must be `localhost` / loopback (default `http://localhost:11434`). |
+| **OpenAI (ChatGPT)** | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-6-luna`, `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.2-astra` | Billed by API use; separate from a ChatGPT subscription. |
+| **Google Gemini** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon` | Offers a free tier with rate limits; paid tiers bill by use. |
+| **NVIDIA NIM (Nemotron & more)** | [build.nvidia.com](https://build.nvidia.com/) (open any model, click **Get API Key**) | `nvidia/nemotron-3.5-bolt-e4b`, `nvidia/nemotron-3.5-lightning`, `nvidia/nemotron-3.5-super-120b-a12b`, `nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Gives access to Nemotron 3.5, Nemotron 3 Ultra, and other hosted models. |
+| **DeepSeek** | [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys) | `deepseek-flash`, `deepseek-v4-pro` | Billed from your DeepSeek API balance. |
+| **Claude (Anthropic)** | [platform.claude.com](https://platform.claude.com/) | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-fable-5-2`, `claude-haiku-5-5` | Billed by API use; separate from a claude.ai subscription. |
+| **Other OpenAI-compatible (HTTPS)** | Your provider's dashboard (e.g. OpenRouter, Groq, xAI, Mistral, Together AI) | e.g. `openai/gpt-6-luna` or any ID from **Refresh** | Enter the HTTPS **Base URL** (e.g. `https://openrouter.ai/api/v1`, `https://api.groq.com/openai/v1`, `https://api.x.ai/v1`). HTTPS is required. |
+| **Local model (no key needed)** | [Ollama](https://ollama.com/) or LM Studio on this computer | Whatever `ollama list` shows (or click **Refresh**) | Free and offline; address must be `localhost` / loopback (default `http://localhost:11434`). |
 
 Each provider keeps its own key in Windows Credential Manager, so you can switch
 between providers without re-entering keys. To delete a key, click **Remove** next
 to the key field.
 
-> **Using your own models:** The **Model** dropdown is editable — you can pick a
-> preset or paste any exact model ID from your provider's docs (for example, newer
-> Nemotron or Gemini versions).
+> **Always up to date:** The **Model** dropdown is editable and has a **Refresh**
+> button that queries your active provider's `/models` endpoint on demand, so you
+> can always pull newly released models without waiting for an app update.
 
 To speak instead of typing, download speech recognition once in the same settings
 (60 MB); it runs locally on your computer.
@@ -264,6 +266,14 @@ described in [RELEASING.md](docs/RELEASING.md).
 
 To try speaking from a source build, run `scripts\build-whisper.ps1` once in a
 Developer PowerShell; `package.ps1` does it by itself.
+
+## Contributing
+
+Contributions are welcome under the project's GPL-3.0 license. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for development setup, privacy and
+architecture guidelines, testing, and how to submit a pull request. You can also
+browse or open issues on
+[GitHub](https://github.com/JCDWHIZ/Desktop-companion/issues).
 
 ## Licence
 

@@ -364,7 +364,7 @@ void testOpenAiCompatible()
     Bench bench;
     // Endpoint path handling: /v1, /v1beta/openai/, and already ending in /chat/completions.
     bench.assistant.use(std::make_unique<OpenAiProvider>(
-        u"NVIDIA NIM"_s, server.url(u"/v1"_s), u"KEY"_s, u"nvidia/llama-3.3-nemotron-super-49b-v1"_s), false);
+        u"NVIDIA NIM"_s, server.url(u"/v1"_s), u"KEY"_s, u"nvidia/nemotron-3.5-bolt-e4b"_s), false);
     server.responses = {
         {200, sse({uR"({"choices":[{"delta":{"reasoning_content":"hmm"}}]})"_s,
                    uR"({"choices":[{"delta":{"content":"Hel"}}]})"_s,
@@ -378,7 +378,7 @@ void testOpenAiCompatible()
 
     // Gemini-style base path with trailing slash and tool call without `index`.
     bench.assistant.use(std::make_unique<OpenAiProvider>(
-        u"Google Gemini"_s, server.url(u"/v1beta/openai/"_s), u"GKEY"_s, u"gemini-2.5-flash"_s), false);
+        u"Google Gemini"_s, server.url(u"/v1beta/openai/"_s), u"GKEY"_s, u"gemini-3.6-flash"_s), false);
     server.responses = {
         {200, sse({uR"({"choices":[{"delta":{"tool_calls":[{"id":"g1","function":{"name":"companion_action","arguments":"{\"action\":"}}]}}]})"_s,
                    uR"({"choices":[{"delta":{"tool_calls":[{"function":{"arguments":"\"wave\"}"}}]},"finish_reason":"tool_calls"}]})"_s,
@@ -393,7 +393,7 @@ void testOpenAiCompatible()
 
     // Already ends with /chat/completions, refusal via content_filter, and HTTP errors.
     bench.assistant.use(std::make_unique<OpenAiProvider>(
-        u"DeepSeek"_s, server.url(u"/custom/chat/completions"_s), u"DKEY"_s, u"deepseek-chat"_s), false);
+        u"DeepSeek"_s, server.url(u"/custom/chat/completions"_s), u"DKEY"_s, u"deepseek-flash"_s), false);
     server.responses = {{200, sse({uR"({"choices":[{"delta":{},"finish_reason":"content_filter"}]})"_s, u"[DONE]"_s})}};
     bench.ask(u"No"_s);
     assert(bench.settled() && !bench.failure.isEmpty());
@@ -406,7 +406,7 @@ void testOpenAiCompatible()
     // Gemini array-wrapped error body and NVIDIA detail error body.
     server.responses = {{404, R"([{"error":{"message":"model missing"}}])"}};
     bench.ask(u"Missing"_s);
-    assert(bench.settled() && bench.failure.contains(u"deepseek-chat"_s) && bench.failure.contains(u"model missing"_s));
+    assert(bench.settled() && bench.failure.contains(u"deepseek-flash"_s) && bench.failure.contains(u"model missing"_s));
 
     server.responses = {{429, R"({"detail":"rate limited"})"}};
     bench.ask(u"Limit"_s);

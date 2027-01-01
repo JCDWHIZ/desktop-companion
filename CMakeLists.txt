@@ -99,6 +99,8 @@ qt_add_executable(DesktopCompanion
     src/app/InputRegionController.h
     src/app/SettingsDialog.cpp
     src/app/SettingsDialog.h
+    src/app/Theme.cpp
+    src/app/Theme.h
     src/app/TrayController.cpp
     src/app/TrayController.h
     src/app/VoiceInput.cpp
