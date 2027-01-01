@@ -9,8 +9,13 @@
 //   RobotPreview --live wave
 //
 // plays one clip in real time in a transparent window, for profiling.
+//
+//   RobotPreview --frames outDir scale clip:seconds:step...
+//
+// saves each frame as a transparent PNG (0000.png, 0001.png, ...).
 #include "character/RobotItem.h"
 
+#include <QDir>
 #include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
@@ -33,12 +38,20 @@ int main(int argc, char* argv[])
         window.show();
         return app.exec();
     }
-    if (args.size() < 6) {
+    const bool dumpFrames = args.size() >= 5 && args[1] == QLatin1String("--frames");
+    if (!dumpFrames && args.size() < 6) {
         qCritical("usage: RobotPreview out.png columns scale background clip:seconds:step...");
+        qCritical("   or: RobotPreview --frames outDir scale clip:seconds:step...");
         return 2;
     }
-    const int columns = qMax(1, args[2].toInt());
-    const qreal scale = args[3].toDouble();
+    const QString outDir = dumpFrames ? args[2] : QString();
+    const int columns = dumpFrames ? 1 : qMax(1, args[2].toInt());
+    const qreal scale = args[dumpFrames ? 3 : 3].toDouble();
+    const int firstClip = dumpFrames ? 4 : 5;
+    if (dumpFrames && !QDir().mkpath(outDir)) {
+        qCritical("could not create output directory");
+        return 1;
+    }
     // Scale 1 is the default size on the desktop, 32 pixels per unit.
     const QSize cell(qRound(32 * robot::View::width * scale), qRound(32 * robot::View::height * scale));
 
@@ -58,7 +71,8 @@ int main(int argc, char* argv[])
 
     QList<QImage> frames;
     QStringList labels;
-    for (int i = 5; i < args.size(); ++i) {
+    int savedCount = 0;
+    for (int i = firstClip; i < args.size(); ++i) {
         if (args[i].startsWith(QLatin1Char('@'))) {     // "@-6,4": look left and up
             const auto at = args[i].mid(1).split(QLatin1Char(','));
             robot->setAttention({at.value(0).toDouble(), at.value(1).toDouble()});
@@ -74,9 +88,20 @@ int main(int argc, char* argv[])
             sinceShot += 1.0 / 60;
             if (sinceShot + 1e-6 < step) continue;
             sinceShot = 0;
-            frames << window.grabWindow();
-            labels << QStringLiteral("%1 %2").arg(parts[0]).arg((n + 1) / 60.0, 0, 'f', 2);
+            QImage shot = window.grabWindow();
+            if (dumpFrames) {
+                shot.setDevicePixelRatio(1);
+                const QString file = QDir(outDir).filePath(QStringLiteral("%1.png").arg(savedCount++, 4, 10, QLatin1Char('0')));
+                if (!shot.save(file)) { qCritical("failed saving frame"); return 1; }
+            } else {
+                frames << shot;
+                labels << QStringLiteral("%1 %2").arg(parts[0]).arg((n + 1) / 60.0, 0, 'f', 2);
+            }
         }
+    }
+    if (dumpFrames) {
+        if (savedCount == 0) { qCritical("nothing was rendered"); return 1; }
+        return 0;
     }
     if (frames.isEmpty() || frames.first().isNull()) { qCritical("nothing was rendered"); return 1; }
 

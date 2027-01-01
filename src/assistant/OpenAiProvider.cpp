@@ -30,6 +30,7 @@ QNetworkRequest OpenAiProvider::httpRequest() const
     url.setPath(path);
     QNetworkRequest request(url);
     request.setRawHeader("Authorization", "Bearer " + apiKey_.toUtf8());
+    request.setRawHeader("Accept", "text/event-stream");
     request.setTransferTimeout(120'000);
     return request;
 }
@@ -67,6 +68,12 @@ QByteArray OpenAiProvider::httpBody(const Request& request) const
                              {"function"_L1, QJsonObject{{"name"_L1, tool.name}, {"description"_L1, tool.description},
                                                          {"parameters"_L1, tool.schema}}}};
     if (!tools.isEmpty()) body["tools"_L1] = tools;
+    // Disable Nemotron thinking mode for quick companion replies and to avoid
+    // long silent reasoning stalls on integrate.api.nvidia.com.
+    if (baseUrl_.host().compare("integrate.api.nvidia.com"_L1, Qt::CaseInsensitive) == 0
+        && model_.startsWith("nvidia/nemotron"_L1, Qt::CaseInsensitive)) {
+        body["chat_template_kwargs"_L1] = QJsonObject{{"enable_thinking"_L1, false}};
+    }
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
 }
 
@@ -140,7 +147,9 @@ std::optional<Reply> OpenAiProvider::endReply()
 QString OpenAiProvider::explain(int status, const QString& detail) const
 {
     switch (status) {
-    case 0: return tr("I could not reach %1. Is the internet connection working?").arg(serviceName_);
+    case 0: return detail.isEmpty()
+        ? tr("I could not reach %1. Is the internet connection working?").arg(serviceName_)
+        : tr("Could not get a response from %1: %2").arg(serviceName_, detail);
     case 401: return tr("%1 did not accept the API key. Please check it in the assistant settings.").arg(serviceName_);
     case 403: return tr("This API key is not allowed to do that at %1. %2").arg(serviceName_, detail);
     case 404: return tr("The model \"%1\" or address was not found at %2. %3").arg(model_, serviceName_, detail);

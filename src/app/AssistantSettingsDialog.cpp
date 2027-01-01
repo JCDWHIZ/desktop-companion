@@ -338,8 +338,8 @@ void AssistantSettingsDialog::populateModels(Provider provider)
     case Provider::Nvidia:
         model_->addItems({
             u"nvidia/nemotron-3.5-bolt-e4b"_s,
-            u"nvidia/nemotron-3.5-lightning"_s,
-            u"nvidia/nemotron-3.5-super-120b-a12b"_s,
+            u"nvidia/nemotron-3.5-lightning-30b-a3b"_s,
+            u"nvidia/nemotron-3.5-super-vl-120b-a12b"_s,
             u"nvidia/nemotron-3-ultra-550b-a55b"_s,
             u"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"_s,
         });

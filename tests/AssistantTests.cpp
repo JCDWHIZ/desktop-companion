@@ -375,6 +375,7 @@ void testOpenAiCompatible()
     assert(bench.settled() && bench.answer == u"Hello"_s && bench.streamed == u"Hello"_s);
     assert(server.headers[0].startsWith("POST /v1/chat/completions "));
     assert(server.headers[0].toLower().contains("authorization: bearer key"));
+    assert(server.headers[0].toLower().contains("accept: text/event-stream"));
 
     // Gemini-style base path with trailing slash and tool call without `index`.
     bench.assistant.use(std::make_unique<OpenAiProvider>(
@@ -411,6 +412,14 @@ void testOpenAiCompatible()
     server.responses = {{429, R"({"detail":"rate limited"})"}};
     bench.ask(u"Limit"_s);
     assert(bench.settled() && bench.failure.contains(u"DeepSeek"_s) && bench.failure.contains(u"rate limited"_s));
+
+    // Connection failure surfaces the real Qt error instead of a generic offline message.
+    bench.assistant.use(std::make_unique<OpenAiProvider>(
+        u"NVIDIA NIM"_s, QUrl(u"http://127.0.0.1:1/v1"_s), u"KEY"_s, u"nvidia/nemotron-3.5-bolt-e4b"_s), false);
+    bench.ask(u"Fail"_s);
+    assert(bench.settled() && !bench.failure.isEmpty()
+           && bench.failure.contains(u"NVIDIA NIM"_s)
+           && !bench.failure.contains(u"internet connection"_s));
 }
 
 void testMemory()

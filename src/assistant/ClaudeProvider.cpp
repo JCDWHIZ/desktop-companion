@@ -160,7 +160,9 @@ std::optional<Reply> ClaudeProvider::endReply()
 QString ClaudeProvider::explain(int status, const QString& detail) const
 {
     switch (status) {
-    case 0: return tr("I could not reach Anthropic. Is the internet connection working?");
+    case 0: return detail.isEmpty()
+        ? tr("I could not reach Anthropic. Is the internet connection working?")
+        : tr("Could not get a response from Anthropic: %1").arg(detail);
     case 401: return tr("Anthropic did not accept the API key. Please check it in the assistant settings.");
     case 403: return tr("This API key is not allowed to do that. %1").arg(detail);
     case 429: return tr("Too many requests, or the usage limit is reached. Please try again later. %1").arg(detail);

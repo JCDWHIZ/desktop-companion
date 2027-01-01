@@ -19,6 +19,8 @@ void AssistantProvider::send(const Request& request)
     http.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     http.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     http.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    // Avoid Windows HTTP/2 flow-control stalls on long-lived SSE POST streams.
+    http.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     reply_ = network_.post(http, httpBody(request));
     connect(reply_, &QNetworkReply::readyRead, this, &AssistantProvider::read);
     connect(reply_, &QNetworkReply::finished, this, &AssistantProvider::complete);
@@ -71,6 +73,13 @@ void AssistantProvider::complete()
             if (detail.isEmpty()) detail = object.value(QStringLiteral("detail")).toString();
             if (detail.isEmpty()) detail = object.value(QStringLiteral("title")).toString();
             if (detail.isEmpty()) detail = object.value(QStringLiteral("message")).toString();
+        }
+        if (status == 0 && detail.isEmpty()) {
+            const auto err = reply_->error();
+            if (err == QNetworkReply::OperationCanceledError || err == QNetworkReply::TimeoutError)
+                detail = tr("The request timed out before the server responded.");
+            else if (err != QNetworkReply::NoError)
+                detail = reply_->errorString();
         }
         fail(explain(status, detail.left(400)));
         return;

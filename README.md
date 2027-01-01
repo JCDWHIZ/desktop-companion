@@ -4,6 +4,12 @@ A lightweight, native Windows desktop companion written in C++20: a small robot
 who lives on the bottom edge of the screen, keeps himself busy, and notices
 what is going on without looking at anything private.
 
+## Demo
+
+![Desktop Companion demo](docs/media/demo.gif)
+
+[Watch the full HD demo video (MP4)](docs/media/demo.mp4)
+
 ## Install
 
 Download the setup file from the
@@ -75,7 +81,7 @@ The optional assistant is **off by default**. To turn it on:
 | --- | --- | --- | --- |
 | **OpenAI (ChatGPT)** | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-6-luna`, `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.2-astra` | Billed by API use; separate from a ChatGPT subscription. |
 | **Google Gemini** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon` | Offers a free tier with rate limits; paid tiers bill by use. |
-| **NVIDIA NIM (Nemotron & more)** | [build.nvidia.com](https://build.nvidia.com/) (open any model, click **Get API Key**) | `nvidia/nemotron-3.5-bolt-e4b`, `nvidia/nemotron-3.5-lightning`, `nvidia/nemotron-3.5-super-120b-a12b`, `nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Gives access to Nemotron 3.5, Nemotron 3 Ultra, and other hosted models. |
+| **NVIDIA NIM (Nemotron & more)** | [build.nvidia.com](https://build.nvidia.com/) (open any model, click **Get API Key**) | `nvidia/nemotron-3.5-bolt-e4b`, `nvidia/nemotron-3.5-lightning-30b-a3b`, `nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Gives access to Nemotron 3.5, Nemotron 3 Ultra, and other hosted models. |
 | **DeepSeek** | [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys) | `deepseek-flash`, `deepseek-v4-pro` | Billed from your DeepSeek API balance. |
 | **Claude (Anthropic)** | [platform.claude.com](https://platform.claude.com/) | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-fable-5-2`, `claude-haiku-5-5` | Billed by API use; separate from a claude.ai subscription. |
 | **Other OpenAI-compatible (HTTPS)** | Your provider's dashboard (e.g. OpenRouter, Groq, xAI, Mistral, Together AI) | e.g. `openai/gpt-6-luna` or any ID from **Refresh** | Enter the HTTPS **Base URL** (e.g. `https://openrouter.ai/api/v1`, `https://api.groq.com/openai/v1`, `https://api.x.ai/v1`). HTTPS is required. |
